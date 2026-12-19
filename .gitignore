@@ -1,0 +1,14 @@
+# Local secrets and decrypted data
+keys.txt
+keys.txt.age
+*.key
+plaintext
+ciphertext.age
+age-error.log
+age-status
+
+# Editor and OS files
+*.swp
+*.swo
+*~
+.DS_Store

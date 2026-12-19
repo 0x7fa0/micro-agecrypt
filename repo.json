@@ -1,0 +1,15 @@
+{
+  "Name": "agecrypt",
+  "Description": "Encrypt and decrypt selected text in micro with age, including pure-memory read-only decryption views.",
+  "Website": "https://github.com/0x7fa0/micro-agecrypt",
+  "Tags": ["age", "encryption", "security", "clipboard"],
+  "Versions": [
+    {
+      "Version": "1.0.0",
+      "Url": "https://github.com/0x7fa0/micro-agecrypt/archive/refs/tags/v1.0.0.zip",
+      "Require": {
+        "micro": ">=2.0.15"
+      }
+    }
+  ]
+}
