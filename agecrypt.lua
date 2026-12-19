@@ -24,11 +24,11 @@ local function extract_age_armor(text)
     text = tostring(text or "")
     local start_pos, start_end = text:find(AGE_ARMOR_BEGIN, 1, true)
     if not start_pos then
-        return nil, "未找到 age 密文起始标记 " .. AGE_ARMOR_BEGIN
+        return nil, "age ciphertext start marker not found: " .. AGE_ARMOR_BEGIN
     end
     local _, end_end = text:find(AGE_ARMOR_END, start_end + 1, true)
     if not end_end then
-        return nil, "未找到 age 密文结束标记 " .. AGE_ARMOR_END
+        return nil, "age ciphertext end marker not found: " .. AGE_ARMOR_END
     end
     return text:sub(start_pos, end_end)
 end
@@ -59,22 +59,22 @@ local function failure_message(output, err)
         msg = first_line(tostring(err))
     end
     if msg == "" then
-        msg = "未知错误"
+        msg = "unknown error"
     end
     return msg
 end
 
 local function translate_age_error(msg)
     if msg:find("signal: interrupt", 1, true) then
-        return "已取消"
+        return "cancelled"
     elseif msg:find("incorrect passphrase", 1, true) then
-        return "密码错误"
+        return "incorrect passphrase"
     elseif msg:find("can't mix post-quantum and classic recipients", 1, true) then
-        return "不能在同一条密文中混用抗量子公钥与传统 age1 公钥；多人加密请使用同类密钥"
+        return "cannot mix post-quantum and classic age1 recipients in one ciphertext; use the same key type for all recipients"
     elseif msg:find("no identity matched any of the recipients", 1, true) then
-        return "当前私钥不能解密这条密文"
+        return "the current identity cannot decrypt this ciphertext"
     elseif msg:find("failed to decrypt and authenticate payload chunk", 1, true) then
-        return "密文已损坏或被篡改"
+        return "ciphertext is corrupted or has been tampered with"
     end
     return msg
 end
@@ -101,7 +101,7 @@ local function make_tempdir()
 
     local dir = trim(out)
     if dir == "" or dir:sub(1, 1) ~= "/" then
-        return nil, "mktemp 未返回有效的临时目录"
+        return nil, "mktemp did not return a valid temporary directory"
     end
     return dir
 end
@@ -120,7 +120,7 @@ local function read_file(path)
     local data = file:read("*a")
     file:close()
     if data == nil then
-        return nil, "无法读取文件"
+        return nil, "failed to read file"
     end
     return data
 end
@@ -148,7 +148,7 @@ local function identity_exists()
 end
 
 local function missing_identity_message()
-    return "找不到加密私钥 " .. IDENTITY_FILE .. "；请先生成明文私钥并用 age -p 加密为 age 身份文件"
+    return "encrypted identity not found: " .. IDENTITY_FILE .. "; generate an age identity and encrypt it with age -p"
 end
 
 local function age_command(argv)
@@ -162,7 +162,7 @@ end
 local function self_recipients()
     local public_file = io.open(PUBLIC_KEY_FILE, "r")
     if not public_file then
-        return nil, "找不到公钥文件 " .. PUBLIC_KEY_FILE .. "；请先用 age-keygen -y 从身份文件导出公钥"
+        return nil, "public key file not found: " .. PUBLIC_KEY_FILE .. "; export it from the identity file with age-keygen -y"
     end
 
     local recipients = {}
@@ -175,7 +175,7 @@ local function self_recipients()
     public_file:close()
 
     if #recipients == 0 then
-        return nil, "公钥文件为空 " .. PUBLIC_KEY_FILE
+        return nil, "public key file is empty: " .. PUBLIC_KEY_FILE
     end
     return recipients
 end
@@ -260,7 +260,7 @@ local function resolve_recipients(args)
             else
                 local recipient = aliases[arg] or aliases[lower]
                 if not recipient then
-                    return nil, "未知收件人 '" .. arg .. "'；请在 " .. RECIPIENTS_FILE .. " 配置别名，或直接填写 age1... 公钥"
+                    return nil, "unknown recipient '" .. arg .. "'; configure an alias in " .. RECIPIENTS_FILE .. " or provide an age1... public key directly"
                 end
                 add(recipient)
             end
@@ -268,7 +268,7 @@ local function resolve_recipients(args)
     end
 
     if #recipients == 0 then
-        return nil, "未找到有效收件人"
+        return nil, "no valid recipients found"
     end
     return recipients
 end
@@ -302,11 +302,11 @@ local function copy_file_to_clipboard(path)
     end
 
     if #candidates == 0 then
-        return nil, "找不到剪贴板工具（需要 wl-copy、xclip、xsel 或 pbcopy）"
+        return nil, "clipboard tool not found (requires wl-copy, xclip, xsel, or pbcopy)"
     end
 
     local error_path = path .. ".clipboard-error"
-    local last_error = "未知错误"
+    local last_error = "unknown error"
     for _, cmdline in ipairs(candidates) do
         os.remove(error_path)
         local full_cmd = cmdline
@@ -320,20 +320,20 @@ local function copy_file_to_clipboard(path)
         end
         last_error = failure_message(error_text, err)
     end
-    return nil, "复制到剪贴板失败: " .. last_error
+    return nil, "failed to copy to clipboard: " .. last_error
 end
 
 local function copy_text_to_clipboard(text)
     local dir, dir_err = make_tempdir()
     if not dir then
-        return nil, "创建临时目录失败: " .. dir_err
+        return nil, "failed to create temporary directory: " .. dir_err
     end
 
     local path = dir .. "/clipboard.txt"
     local ok, write_err = write_file(path, text)
     if not ok then
         cleanup_tempdir(dir)
-        return nil, "写入临时文件失败: " .. tostring(write_err)
+        return nil, "failed to write temporary file: " .. tostring(write_err)
     end
 
     local copied, copy_err = copy_file_to_clipboard(path)
@@ -347,7 +347,7 @@ end
 local function selection_range(bp)
     local cursor = bp.Cursor
     if not cursor or not cursor:HasSelection() then
-        return nil, nil, "请先选中文本"
+        return nil, nil, "select some text first"
     end
 
     local first = cursor.CurSelection[1]
@@ -363,7 +363,7 @@ local function selection_range(bp)
 
     local text = util.String(bp.Buf:Substr(buffer.Loc(sx, sy), buffer.Loc(ex, ey)))
     if not text or text == "" then
-        return nil, nil, "选中的文本为空"
+        return nil, nil, "the selected text is empty"
     end
     return text, {sx = sx, sy = sy, ex = ex, ey = ey}
 end
@@ -439,16 +439,16 @@ local function start_encrypt(plaintext, recipients, dir, pane, info, replace)
                 msg = armor_err
             end
             if msg == "" then
-                msg = "age 没有生成有效密文"
+                msg = "age did not produce valid ciphertext"
             end
-            show_error("age 加密失败: " .. translate_age_error(msg))
+            show_error("age encryption failed: " .. translate_age_error(msg))
             return
         end
 
         if replace then
             cleanup_tempdir(dir)
             replace_selection(pane, info, ciphertext)
-            micro.InfoBar():Message(string.format("agecrypt: 已加密并替换选区（收件人数 %d）", #recipients))
+            micro.InfoBar():Message(string.format("agecrypt: encrypted and replaced selection (recipient count: %d)", #recipients))
             return
         end
 
@@ -458,7 +458,7 @@ local function start_encrypt(plaintext, recipients, dir, pane, info, replace)
             show_error(copy_err)
             return
         end
-        micro.InfoBar():Message(string.format("agecrypt: 已加密并复制密文到剪贴板（收件人数 %d）", #recipients))
+        micro.InfoBar():Message(string.format("agecrypt: encrypted and copied ciphertext to clipboard (recipient count: %d)", #recipients))
     end
 
     local job = shell.JobStart(age_command(argv), nil, nil, on_exit)
@@ -469,7 +469,7 @@ local function start_encrypt(plaintext, recipients, dir, pane, info, replace)
     if not closed then
         finished = true
         pcall(shell.JobStop, job)
-        return nil, "无法结束 age 输入管道: " .. tostring(close_err)
+        return nil, "failed to close age stdin pipe: " .. tostring(close_err)
     end
     return true
 end
@@ -477,7 +477,7 @@ end
 local function require_pane(bp)
     bp = bp or micro.CurPane()
     if not bp then
-        return nil, "当前没有可用的编辑缓冲区"
+        return nil, "no active editor buffer"
     end
     return bp
 end
@@ -494,7 +494,7 @@ local function encrypt_impl(bp, args, replace)
     end
 
     if not command_available("age") then
-        return show_error("找不到 age，请先安装 age")
+        return show_error("age not found; install age first")
     end
 
     local recipients, recipient_err = resolve_recipients(args)
@@ -504,7 +504,7 @@ local function encrypt_impl(bp, args, replace)
 
     local dir, dir_err = make_tempdir()
     if not dir then
-        return show_error("创建临时目录失败: " .. dir_err)
+        return show_error("failed to create temporary directory: " .. dir_err)
     end
 
     local started, start_err = start_encrypt(plaintext, recipients, dir, pane, info, replace)
@@ -513,33 +513,33 @@ local function encrypt_impl(bp, args, replace)
         return show_error(start_err)
     end
 
-    micro.InfoBar():Message("agecrypt: 正在加密...")
+    micro.InfoBar():Message("agecrypt: encrypting...")
     return true
 end
 
 local function open_plaintext_window(pane, plaintext)
     local ok, buf = pcall(function()
         local new_buf = buffer.NewBuffer(plaintext, "")
-        new_buf:SetName("[age 明文]")
+        new_buf:SetName("[age plaintext]")
         new_buf:SetOption("readonly", "true")
         return new_buf
     end)
     if not ok then
-        return nil, "创建只读明文窗口失败: " .. tostring(buf)
+        return nil, "failed to create read-only plaintext window: " .. tostring(buf)
     end
 
     local split_ok, split_err = pcall(function()
         pane:HSplitBuf(buf)
     end)
     if not split_ok then
-        return nil, "打开明文分屏失败: " .. tostring(split_err)
+        return nil, "failed to open plaintext split: " .. tostring(split_err)
     end
     return true
 end
 
 local function start_decrypt_view(pane, ciphertext)
     if not shell.TermEmuSupported then
-        return nil, "当前平台不支持 micro 内置终端模拟器"
+        return nil, "micro's built-in terminal emulator is not supported on this platform"
     end
 
     local armored, armor_err = extract_age_armor(ciphertext)
@@ -549,7 +549,7 @@ local function start_decrypt_view(pane, ciphertext)
 
     local dir, dir_err = make_tempdir()
     if not dir then
-        return nil, "创建临时目录失败: " .. dir_err
+        return nil, "failed to create temporary directory: " .. dir_err
     end
 
     local input_path = dir .. "/ciphertext.age"
@@ -559,7 +559,7 @@ local function start_decrypt_view(pane, ciphertext)
     local ok, write_err = write_file(input_path, armored)
     if not ok then
         cleanup_tempdir(dir)
-        return nil, "写入临时文件失败: " .. tostring(write_err)
+        return nil, "failed to write temporary file: " .. tostring(write_err)
     end
 
     local argv = {"--decrypt", "-i", IDENTITY_FILE, input_path}
@@ -582,11 +582,11 @@ local function start_decrypt_view(pane, ciphertext)
         if status_text ~= "0" then
             if error_text and trim(error_text) ~= "" then
                 local msg = translate_age_error(first_line(error_text))
-                show_error("age 解密失败: " .. msg)
+                show_error("age decryption failed: " .. msg)
             elseif status_text == "130" or status_text == "" then
-                show_error("已取消")
+                show_error("cancelled")
             else
-                show_error("age 解密失败（退出码 " .. status_text .. "）")
+                show_error("age decryption failed (exit status " .. status_text .. ")")
             end
             return
         end
@@ -596,7 +596,7 @@ local function start_decrypt_view(pane, ciphertext)
             show_error(open_err)
             return
         end
-        micro.InfoBar():Message("agecrypt: 已在只读分屏显示明文（纯内存）")
+        micro.InfoBar():Message("agecrypt: plaintext displayed in read-only split (in memory only)")
     end
 
     local launch_ok, launch_err = pcall(function()
@@ -605,7 +605,7 @@ local function start_decrypt_view(pane, ciphertext)
     if not launch_ok or launch_err ~= nil then
         done = true
         cleanup_tempdir(dir)
-        return nil, "启动解密终端失败: " .. tostring(launch_err)
+        return nil, "failed to launch decryption terminal: " .. tostring(launch_err)
     end
     return true
 end
@@ -625,7 +625,7 @@ local function decrypt_view_impl(bp)
         return show_error(missing_identity_message())
     end
     if not command_available("age") then
-        return show_error("找不到 age，请先安装 age")
+        return show_error("age not found; install age first")
     end
 
     local started, start_err = start_decrypt_view(pane, ciphertext)
@@ -658,7 +658,7 @@ function copy_public_key(bp)
     if not copied then
         return show_error(copy_err)
     end
-    micro.InfoBar():Message("agecrypt: 已复制本机 age 公钥到剪贴板")
+    micro.InfoBar():Message("agecrypt: copied local age public key to clipboard")
     return true
 end
 

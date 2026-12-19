@@ -13,7 +13,7 @@ A [micro](https://micro-editor.github.io/) plugin for encrypting and decrypting 
 - `Alt-r` / `Alt-R` copy the ciphertext to the clipboard or replace the selection directly.
 - `Alt-v` decrypts the selection and opens plaintext in a new read-only split inside micro.
 - Passphrase prompts run in a temporary terminal tab inside micro; input is hidden and `Ctrl-C` cancels.
-- Clear Chinese error messages for wrong passphrases, corrupted ciphertext, unmatched keys, and other failures.
+- Clear English error messages for wrong passphrases, corrupted ciphertext, unmatched keys, and other failures.
 
 ## Requirements
 
@@ -102,7 +102,7 @@ age-pubkey
 
 - Encrypt for yourself: select text and press `Alt-r`, then paste the ciphertext wherever needed.
 - Encrypt for others: select text, press `Ctrl-e`, enter `age-encrypt alice`, and press Enter. The ciphertext is copied to the clipboard; use `age-encrypt-replace alice` to replace the selection instead.
-- View ciphertext read-only: select the ciphertext and press `Alt-v`, then enter the identity passphrase in the temporary terminal tab. A read-only `[age 明文]` split opens in the current window when decryption completes. Press `Ctrl-q` to close it.
+- View ciphertext read-only: select the ciphertext and press `Alt-v`, then enter the identity passphrase in the temporary terminal tab. A read-only `[age plaintext]` split opens in the current window when decryption completes. Press `Ctrl-q` to close it.
 - Share your public key: press `Ctrl-e` and run `age-pubkey`.
 
 ## Security Notes
@@ -128,7 +128,7 @@ Key rule: plaintext exists only in memory; only ciphertext and runtime state are
 3. `age` prompts for the passphrase in the temporary terminal tab; input is hidden and `Ctrl-C` cancels.
 4. No `-o` flag is passed to `age`, so plaintext is written only to stdout and captured in memory by micro; stderr and the exit status are written to a temporary error log and status file.
 5. After `age` exits, the temporary terminal tab closes and the plugin immediately deletes the temporary directory.
-6. When the exit status is `0`, the plugin creates a file-path-less, read-only `[age 明文]` buffer and opens a horizontal split in the current window; the original selection and buffer remain unchanged.
+6. When the exit status is `0`, the plugin creates a file-path-less, read-only `[age plaintext]` buffer and opens a horizontal split in the current window; the original selection and buffer remain unchanged.
 
 `age-decrypt-view` is the only decryption output path in the plugin. Plaintext in the read-only decryption view always travels only through the stdout pipe into memory.
 
